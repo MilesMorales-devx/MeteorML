@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeteorML — Advanced Weather Prediction Dashboard</title>
+    
+    <!-- Modern Typography: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js for High-Fidelity Meteorological Graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Main Glassmorphic Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dark-theme">
+    <!-- Dynamic Meteorology Background Canvas -->
+    <canvas id="weather-canvas"></canvas>
+
+    <div class="app-container">
+        <!-- Dashboard Header -->
+        <header class="app-header glass">
+            <div class="header-logo">
+                <div class="logo-icon-wrapper">
+                    <i class="fa-solid fa-cloud-bolt logo-icon animate-pulse"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>Meteor<span>ML</span></h1>
+                    <p>Physics-Driven Weather AI</p>
+                </div>
+            </div>
+            
+            <div class="header-right">
+                <!-- Live Clock -->
+                <div class="header-time" id="header-time">
+                    <i class="fa-regular fa-clock"></i>
+                    <span>Loading local time...</span>
+                </div>
+                
+                <!-- System Status Chip -->
+                <div class="status-chip active" id="system-status">
+                    <span class="status-dot"></span>
+                    <span class="status-text">AI Engine Online</span>
+                </div>
+                
+                <!-- Premium Theme Toggle Switch -->
+                <button class="theme-toggle" id="theme-toggle" aria-label="Toggle Dark/Light Mode">
+                    <i class="fa-solid fa-moon moon-icon"></i>
+                    <i class="fa-solid fa-sun sun-icon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Grid -->
+        <main class="dashboard-grid">
+            
+            <!-- LEFT COLUMN: Parameter Control Deck -->
+            <section class="grid-col control-deck">
+                
+                <!-- Real-Time Location Search Card -->
+                <div class="dashboard-card location-card glass">
+                    <div class="card-header">
+                        <i class="fa-solid fa-earth-americas card-icon-blue"></i>
+                        <h3>Real-Time Location Lookup</h3>
+                    </div>
+                    <p class="card-desc">Search for any city to auto-fill the meteorological inputs with current real-world measurements using Open-Meteo API.</p>
+                    
+                    <div class="location-search-box">
+                        <div class="search-input-wrapper">
+                            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                            <input type="text" id="location-input" placeholder="Enter city name (e.g. London, Tokyo)..." autocomplete="off">
+                            <button id="gps-btn" title="Use current GPS location">
+                                <i class="fa-solid fa-location-crosshairs"></i>
+                            </button>
+                        </div>
+                        <button id="search-btn" class="btn-primary">
+                            <span>Search</span>
+                            <i class="fa-solid fa-arrow-right-long"></i>
+                        </button>
+                    </div>
+                    <div id="search-status" class="search-status"></div>
+                </div>
+
+                <!-- Input Parameters Card -->
+                <div class="dashboard-card form-card glass">
+                    <div class="card-header">
+                        <i class="fa-solid fa-sliders card-icon-purple"></i>
+                        <h3>Atmospheric Parameters</h3>
+                    </div>
+                    <p class="card-desc">Calibrate atmospheric variables manually or adjust the sliders after a location lookup to run predictive simulations.</p>
+                    
+                    <form id="weather-form" class="weather-form">
+                        
+                        <!-- Sliders Grid Layout -->
+                        <div class="sliders-grid">
+                            
+                            <!-- Temperature Slider -->
+                            <div class="slider-group">
+                                <div class="slider-label-row">
+                                    <span><i class="fa-solid fa-temperature-half"></i> Temperature</span>
+                                    <span class="value-badge" id="temperature-badge">18.0 °C</span>
+                                </div>
+                                <input type="range" id="temperature" name="temperature" min="-30" max="50" step="0.5" value="18.0" class="meteor-slider">
+                            </div>
+
+                            <!-- Humidity Slider -->
+                            <div class="slider-group">
+                                <div class="slider-label-row">
+                                    <span><i class="fa-solid fa-droplet"></i> Humidity</span>
+                                    <span class="value-badge" id="humidity-badge">55 %</span>
+                                </div>
+                                <input type="range" id="humidity" name="humidity" min="10" max="100" step="1" value="55" class="meteor-slider">
+                            </div>
+
+                            <!-- Atmospheric Pressure Slider -->
+                            <div class="slider-group">
+                                <div class="slider-label-row">
+                                    <span><i class="fa-solid fa-gauge-high"></i> Pressure</span>
+                                    <span class="value-badge" id="pressure-badge">1013 hPa</span>
+                                </div>
+                                <input type="range" id="pressure" name="pressure" min="950" max="1050" step="1" value="1013" class="meteor-slider">
+                            </div>
+
+                            <!-- Wind Speed Slider -->
+                            <div class="slider-group">
+                                <div class="slider-label-row">
+                                    <span><i class="fa-solid fa-wind"></i> Wind Speed</span>
+                                    <span class="value-badge" id="wind_speed-badge">15.0 km/h</span>
+                                </div>
+                                <input type="range" id="wind_speed" name="wind_speed" min="0" max="120" step="0.5" value="15.0" class="meteor-slider">
+                            </div>
+
+                            <!-- Cloud Cover Slider -->
+                            <div class="slider-group">
+                                <div class="slider-label-row">
+                                    <span><i class="fa-solid fa-cloud"></i> Cloud Cover</span>
+                                    <span class="value-badge" id="cloud_cover-badge">40 %</span>
+                                </div>
+                                <input type="range" id="cloud_cover" name="cloud_cover" min="0" max="100" step="1" value="40" class="meteor-slider">
+                            </div>
+
+                            <!-- Visibility Slider -->
+                            <div class="slider-group">
+                                <div class="slider-label-row">
+                                    <span><i class="fa-solid fa-eye"></i> Visibility</span>
+                                    <span class="value-badge" id="visibility-badge">10.0 km</span>
+                                </div>
+                                <input type="range" id="visibility" name="visibility" min="0.5" max="30" step="0.5" value="10.0" class="meteor-slider">
+                            </div>
+
+                            <!-- Dew Point Slider -->
+                            <div class="slider-group">
+                                <div class="slider-label-row">
+                                    <span><i class="fa-solid fa-temperature-arrow-down"></i> Dew Point</span>
+                                    <span class="value-badge" id="dew_point-badge">8.0 °C</span>
+                                </div>
+                                <input type="range" id="dew_point" name="dew_point" min="-30" max="50" step="0.5" value="8.0" class="meteor-slider">
+                                <span class="slider-warning" id="dew-point-warning">Cannot exceed Temperature</span>
+                            </div>
+
+                            <!-- UV Index Slider -->
+                            <div class="slider-group">
+                                <div class="slider-label-row">
+                                    <span><i class="fa-solid fa-sun-plant-wilt"></i> UV Index</span>
+                                    <span class="value-badge" id="uv_index-badge">3</span>
+                                </div>
+                                <input type="range" id="uv_index" name="uv_index" min="0" max="12" step="1" value="3" class="meteor-slider">
+                            </div>
+
+                            <!-- Precipitation Slider -->
+                            <div class="slider-group">
+                                <div class="slider-label-row">
+                                    <span><i class="fa-solid fa-cloud-showers-water"></i> Precipitation</span>
+                                    <span class="value-badge" id="precipitation-badge">0.0 mm/h</span>
+                                </div>
+                                <input type="range" id="precipitation" name="precipitation" min="0" max="50" step="0.1" value="0.0" class="meteor-slider">
+                            </div>
+                            
+                        </div>
+
+                        <!-- Form Submission Controls -->
+                        <div class="form-actions">
+                            <button type="button" id="reset-btn" class="btn-secondary">
+                                <i class="fa-solid fa-rotate-left"></i>
+                                <span>Reset Inputs</span>
+                            </button>
+                            <button type="submit" id="predict-btn" class="btn-predict">
+                                <i class="fa-solid fa-gears animate-spin-slow"></i>
+                                <span>Generate AI Prediction</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- RIGHT COLUMN: ML Inference Terminal -->
+            <section class="grid-col prediction-deck">
+                
+                <!-- ML Model Health Stats Card -->
+                <div class="dashboard-card health-card glass">
+                    <div class="card-header">
+                        <i class="fa-solid fa-brain card-icon-green"></i>
+                        <h3>Model Performance Telemetry</h3>
+                    </div>
+                    <div class="health-stats-row">
+                        <div class="health-stat">
+                            <span class="stat-label">Weather Accuracy</span>
+                            <span class="stat-value text-green" id="health-weather-acc">--%</span>
+                        </div>
+                        <div class="health-stat">
+                            <span class="stat-label">Rain Accuracy</span>
+                            <span class="stat-value text-blue" id="health-rain-acc">--%</span>
+                        </div>
+                        <div class="health-stat">
+                            <span class="stat-label">Temp Error (MAE)</span>
+                            <span class="stat-value text-purple" id="health-temp-mae">--°C</span>
+                        </div>
+                        <div class="health-stat">
+                            <span class="stat-label">Humidity (R²)</span>
+                            <span class="stat-value text-orange" id="health-humid-r2">0.--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prediction Core Terminal -->
+                <div class="dashboard-card prediction-result-card glass" id="prediction-terminal">
+                    
+                    <!-- 1. STANDBY STATE (No prediction done yet) -->
+                    <div class="terminal-state active" id="state-standby">
+                        <div class="standby-graphics">
+                            <div class="pulse-sphere"></div>
+                            <div class="orbiting-atoms">
+                                <div class="atom atom-1"><i class="fa-solid fa-temperature-high"></i></div>
+                                <div class="atom atom-2"><i class="fa-solid fa-droplet"></i></div>
+                                <div class="atom atom-3"><i class="fa-solid fa-gauge"></i></div>
+                            </div>
+                        </div>
+                        <h3>Awaiting Atmospheric Vectors</h3>
+                        <p>Adjust inputs in the control deck and trigger the machine learning model to compute conditions, tomorrow's forecasts, and probability weights.</p>
+                    </div>
+
+                    <!-- 2. LOADING STATE (Processing model weights) -->
+                    <div class="terminal-state" id="state-loading">
+                        <div class="loader-graphics">
+                            <div class="sun-cloud-loader">
+                                <i class="fa-solid fa-sun loader-sun"></i>
+                                <i class="fa-solid fa-cloud loader-cloud"></i>
+                                <div class="loader-drops">
+                                    <span></span>
+                                    <span></span>
+                                    <span></span>
+                                </div>
+                            </div>
+                        </div>
+                        <h3>Processing Inference Weights</h3>
+                        <div class="loading-console">
+                            <div class="console-line text-blue">> Validating meteorological safety bounds...</div>
+                            <div class="console-line text-purple">> Loading StandardScaler parameters...</div>
+                            <div class="console-line">> Evaluating Random Forest classification splits...</div>
+                            <div class="console-line text-green">> Computing regression trends for Tomorrow's forecast...</div>
+                        </div>
+                    </div>
+
+                    <!-- 3. SUCCESS STATE (Prediction ready) -->
+                    <div class="terminal-state" id="state-success">
+                        <div class="result-header-row">
+                            <span class="result-badge" id="result-timestamp">Prediction ID: #1024</span>
+                            <span class="location-badge" id="result-location-badge"><i class="fa-solid fa-location-dot"></i> Paris, FR</span>
+                        </div>
+
+                        <!-- Main Prediction Display -->
+                        <div class="primary-prediction-display">
+                            <div class="weather-icon-giant" id="weather-icon-giant">
+                                <i class="fa-solid fa-cloud-showers-heavy text-blue"></i>
+                            </div>
+                            <div class="weather-primary-info">
+                                <h2 id="pred-condition-title">Rainy with Precipitation</h2>
+                                <p id="pred-condition-subtitle">Simulated Meteorological Outcome</p>
+                            </div>
+                        </div>
+
+                        <hr class="card-divider">
+
+                        <!-- Metrics Grid -->
+                        <div class="metrics-grid">
+                            <!-- Circular Rain Probability Gauge -->
+                            <div class="metric-block-wide">
+                                <div class="radial-progress-container">
+                                    <svg class="radial-svg" viewBox="0 0 100 100">
+                                        <circle class="circle-bg" cx="50" cy="50" r="40"></circle>
+                                        <circle class="circle-progress" id="rain-gauge" cx="50" cy="50" r="40"></circle>
+                                    </svg>
+                                    <div class="radial-center-text">
+                                        <span class="radial-number" id="pred-rain-percent">82%</span>
+                                        <span class="radial-label">Rain Chance</span>
+                                    </div>
+                                </div>
+                                <div class="metric-text-desc">
+                                    <h4>Precipitation Probability</h4>
+                                    <p id="rain-confidence-text">The Random Forest Classifier calculates a high density probability threshold for imminent precipitation.</p>
+                                </div>
+                            </div>
+
+                            <!-- Tomorrow's Forecast Card -->
+                            <div class="forecast-block">
+                                <h4 class="block-title"><i class="fa-solid fa-calendar-day"></i> Tomorrow's Forecast</h4>
+                                <div class="forecast-values-row">
+                                    <div class="forecast-value-box border-right">
+                                        <span class="f-label">Temperature</span>
+                                        <div class="f-val-wrap">
+                                            <span class="f-val" id="pred-tomorrow-temp">24.5 °C</span>
+                                            <span id="temp-trend-arrow"><i class="fa-solid fa-circle-chevron-up text-red"></i></span>
+                                        </div>
+                                    </div>
+                                    <div class="forecast-value-box">
+                                        <span class="f-label">Humidity</span>
+                                        <div class="f-val-wrap">
+                                            <span class="f-val" id="pred-tomorrow-humidity">81 %</span>
+                                            <span id="humid-trend-arrow"><i class="fa-solid fa-circle-chevron-down text-blue"></i></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="forecast-desc" id="pred-forecast-summary">Tomorrow is expected to be cooler with elevated humidity, indicating persistent moisture systems.</p>
+                            </div>
+                        </div>
+                        
+                        <div class="result-actions">
+                            <button id="dismiss-btn" class="btn-secondary">
+                                <i class="fa-solid fa-circle-xmark"></i>
+                                <span>Dismiss Result</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- FULL-WIDTH SECTION: Prediction Analytics & History logs -->
+        <section class="analytics-deck">
+            
+            <!-- Charts and Trends Section -->
+            <div class="dashboard-card analytics-card glass">
+                <div class="card-header-tabs">
+                    <div class="header-title-wrap">
+                        <i class="fa-solid fa-chart-line card-icon-blue"></i>
+                        <h3>Predictive Analytics Hub</h3>
+                    </div>
+                    <div class="chart-tab-buttons">
+                        <button class="tab-btn active" id="tab-temp-btn">Temperature Trends</button>
+                        <button class="tab-btn" id="tab-rain-btn">Precipitation Weights</button>
+                    </div>
+                </div>
+                <p class="card-desc">Tracks historical atmospheric parameters logged in the local database to analyze micro-climate trends and model consistencies.</p>
+                
+                <div class="chart-wrapper">
+                    <canvas id="trends-chart"></canvas>
+                    <div class="no-chart-data" id="no-chart-data">
+                        <i class="fa-solid fa-database"></i>
+                        <p>No historical prediction logs found. Make predictions to generate analytical data points.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabular Database Logs Card -->
+            <div class="dashboard-card history-card glass">
+                <div class="card-header">
+                    <div class="header-title-wrap">
+                        <i class="fa-solid fa-clock-history card-icon-orange"></i>
+                        <h3>Inference History database</h3>
+                    </div>
+                    <span class="db-chip">SQLite Active</span>
+                </div>
+                <p class="card-desc">Lists persistent inputs and predictions. Ideal for reviewing previous simulations and debugging model variances.</p>
+                
+                <div class="table-scroll-container">
+                    <table class="history-table" id="history-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Location</th>
+                                <th>Current State</th>
+                                <th>Condition Prediction</th>
+                                <th>Rain Prob</th>
+                                <th>Forecast Tomorrow</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        
+        <!-- App Footer -->
+        <footer class="app-footer">
+            <p>© 2026 MeteorML weather prediction Project. Powered by Python Flask, SQLite, and Scikit-learn Random Forests.</p>
+            <p>Designed with glassmorphism aesthetics and meteorological responsive layouts.</p>
+        </footer>
+    </div>
+
+    <!-- Core Application Controller -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
